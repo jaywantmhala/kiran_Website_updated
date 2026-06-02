@@ -1,6 +1,8 @@
 <?php
 // delete_booking.php
 
+require_once 'db_config.php';
+
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
@@ -12,18 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit();
 }
 
-$host = "localhost";
-$username = "root";
-$password = "root"; // Matching updated MySQL password
-$dbname = "kiran";
-
-// Create connection to MySQL
-$conn = new mysqli($host, $username, $password, $dbname);
-
-// Check connection
-if ($conn->connect_error) {
-    die(json_encode(["status" => "error", "message" => "MySQL Connection failed: " . $conn->connect_error]));
-}
+// Get database connection (automatically checks environment and handles connection failure cleanly)
+$conn = get_db_connection(true);
 
 // Get POST data
 $data = json_decode(file_get_contents("php://input"));

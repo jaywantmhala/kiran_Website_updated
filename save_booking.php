@@ -1,36 +1,28 @@
 <?php
 // save_booking.php
 
-// Enable error reporting to find issues
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+require_once 'db_config.php';
 
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: POST");
 header("Content-Type: application/json; charset=UTF-8");
 
-// Database configuration
-$host = "localhost";
-$username = "root"; // Update this if your database username is different
-$password = "root"; // Update this if your database password is different
-$dbname = "kiran";
-
-// Create connection to MySQL
-$conn = new mysqli($host, $username, $password);
-
-// Check connection
-if ($conn->connect_error) {
-    die(json_encode(["status" => "error", "message" => "MySQL Connection failed: " . $conn->connect_error]));
+// Connect based on environment
+if ($is_local) {
+    // On local, connect without database selected first to allow creating it if it doesn't exist
+    $conn = get_db_connection(false);
+    $dbname = DB_NAME;
+    $sql = "CREATE DATABASE IF NOT EXISTS `$dbname`";
+    if ($conn->query($sql) !== TRUE) {
+        die(json_encode(["status" => "error", "message" => "Error creating database: " . $conn->error]));
+    }
+    if (!$conn->select_db(DB_NAME)) {
+        die(json_encode(["status" => "error", "message" => "Error selecting database: " . $conn->error]));
+    }
+} else {
+    // On production (Hostinger), connect directly with database name
+    $conn = get_db_connection(true);
 }
-
-// 1. Create database if not exists
-$sql = "CREATE DATABASE IF NOT EXISTS `$dbname`";
-if ($conn->query($sql) !== TRUE) {
-    die(json_encode(["status" => "error", "message" => "Error creating database: " . $conn->error]));
-}
-
-// 2. Select the database
-$conn->select_db($dbname);
 
 // 3. Create table if not exists
 $tableSql = "CREATE TABLE IF NOT EXISTS `bookings` (

@@ -1,22 +1,14 @@
 <?php
 // get_bookings.php
 
+require_once 'db_config.php';
+
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET");
 header("Content-Type: application/json; charset=UTF-8");
 
-$host = "localhost";
-$username = "root";
-$password = "root"; // Matching updated MySQL password
-$dbname = "kiran";
-
-// Create connection to MySQL
-$conn = new mysqli($host, $username, $password, $dbname);
-
-// Check connection
-if ($conn->connect_error) {
-    die(json_encode(["status" => "error", "message" => "MySQL Connection failed: " . $conn->connect_error]));
-}
+// Get database connection (automatically checks environment and handles connection failure cleanly)
+$conn = get_db_connection(true);
 
 // Fetch all bookings ordered by latest signup
 $sql = "SELECT `id`, `name`, `mobile`, `city`, `payment_status`, `created_at` FROM `bookings` ORDER BY `created_at` DESC";

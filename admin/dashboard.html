@@ -318,6 +318,9 @@
         let searchTerm = '';
         let targetDeleteId = null;
 
+        // Determine API base URL dynamically (use local PHP server if opened via file://)
+        const apiBaseUrl = window.location.protocol === 'file:' ? 'http://localhost:8000/' : '../';
+
         // Fallback Logo helper
         function handleLogoError() {
             document.getElementById('brand-logo').style.display = 'none';
@@ -344,32 +347,9 @@
             tableWrapper.classList.add('hidden');
             emptyState.classList.add('hidden');
 
-            // Proactive local file protocol check
-            if (window.location.protocol === 'file:') {
-                showError(`
-                    <div class="flex flex-col items-center gap-3 p-4 text-center">
-                        <div class="text-amber-500 text-3xl">⚠️</div>
-                        <h4 class="text-slate-900 font-extrabold text-lg">Local File System Detected (file://)</h4>
-                        <p class="text-slate-600 text-sm max-w-lg font-medium leading-relaxed">
-                            Browsers block database connection requests from local files due to strict security policies (CORS). 
-                            To view your booking database, you must open the admin panel via your active local PHP server:
-                        </p>
-                        <a href="http://localhost:8000/admin/index.html" target="_blank" class="mt-2 inline-flex items-center gap-2 bg-brand-red hover:bg-brand-redDark text-white px-5 py-2.5 rounded-xl font-bold shadow-md transition-all transform active:scale-95 text-sm">
-                            Open via Server: http://localhost:8000/admin/index.html
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-                            </svg>
-                        </a>
-                    </div>
-                `);
-                loadingState.classList.add('hidden');
-                if (refreshIcon) refreshIcon.classList.remove('animate-spin');
-                return;
-            }
-
             try {
-                // Fetch from the PHP backend script
-                const response = await fetch('../get_bookings.php');
+                // Fetch from the PHP backend script (uses absolute URL if file://, otherwise relative)
+                const response = await fetch(apiBaseUrl + 'get_bookings.php');
                 
                 if (!response.ok) {
                     throw new Error(`Server returned status code ${response.status}`);
@@ -385,12 +365,30 @@
                 }
             } catch (err) {
                 console.error(err);
-                showError(`
-                    <div class="p-3 text-center">
-                        <p class="font-extrabold">Error connecting to PHP backend database server.</p>
-                        <p class="text-xs font-semibold opacity-90 mt-1">Details: ${err.message || err}. Please ensure your local MySQL and PHP servers are running.</p>
-                    </div>
-                `);
+                if (window.location.protocol === 'file:') {
+                    showError(`
+                        <div class="flex flex-col items-center gap-3 p-4 text-center">
+                            <div class="text-amber-500 text-3xl">⚠️</div>
+                            <h4 class="text-slate-900 font-extrabold text-lg">Unable to Connect to Local PHP Server</h4>
+                            <p class="text-slate-600 text-sm max-w-lg font-medium leading-relaxed">
+                                You are viewing this dashboard directly via the local file system (file://). 
+                                To load your bookings, you must ensure your local PHP development server is active and running on port 8000:
+                            </p>
+                            <div class="bg-slate-100 p-3.5 rounded-2xl font-mono text-[11px] text-slate-700 text-left border border-slate-200 w-full max-w-md">
+                                <span class="text-slate-400 font-bold block mb-1">RUN IN PORTABLE TERMINAL (within project directory):</span>
+                                <span class="text-emerald-700 font-bold">php -S localhost:8000</span>
+                            </div>
+                            <p class="text-slate-400 text-xs mt-1">Once the PHP server is started, you can refresh this page and it will load successfully.</p>
+                        </div>
+                    `);
+                } else {
+                    showError(`
+                        <div class="p-3 text-center">
+                            <p class="font-extrabold">Error connecting to PHP backend database server.</p>
+                            <p class="text-xs font-semibold opacity-90 mt-1">Details: ${err.message || err}. Please ensure your local MySQL and PHP servers are running.</p>
+                        </div>
+                    `);
+                }
             } finally {
                 if (refreshIcon) {
                     setTimeout(() => refreshIcon.classList.remove('animate-spin'), 300);
@@ -669,7 +667,7 @@
             confirmBtn.textContent = 'Deleting...';
 
             try {
-                const response = await fetch('../delete_booking.php', {
+                const response = await fetch(apiBaseUrl + 'delete_booking.php', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
